@@ -1,4 +1,4 @@
-extends Node2D
+extends Node3D
 
 const INTRO_FRAMES := 70
 const ROUND_SECONDS := 99
@@ -10,9 +10,8 @@ var view2: FighterView
 var stage: StreetStage
 var hud: FightHud
 var fx: ImpactLayer
-var camera: Camera2D
-var bullets_draw: Node2D
-var boxes_draw: Node2D
+var camera: Camera3D
+var bullet_root: Node3D
 
 var bullets: Array = []
 var hitstop: int = 0
@@ -60,32 +59,28 @@ func _ready() -> void:
 	view2 = FighterView.new()
 	view1.fighter = p1
 	view2.fighter = p2
-	view1.z_index = 4
-	view2.z_index = 4
 	add_child(view1)
 	add_child(view2)
+	view1.setup(int(p1.kind))
+	view2.setup(int(p2.kind))
 
-	fx = ImpactLayer.new()
-	fx.z_index = 8
-	add_child(fx)
+	bullet_root = Node3D.new()
+	add_child(bullet_root)
 
-	bullets_draw = Node2D.new()
-	bullets_draw.z_index = 6
-	bullets_draw.draw.connect(_draw_bullets)
-	add_child(bullets_draw)
-
-	boxes_draw = Node2D.new()
-	boxes_draw.z_index = 12
-	boxes_draw.draw.connect(_draw_boxes)
-	add_child(boxes_draw)
-
-	camera = Camera2D.new()
-	camera.position = Vector2(640, 360)
-	camera.enabled = true
+	camera = Camera3D.new()
+	camera.fov = 38.0
+	camera.current = true
+	camera.position = Vector3(0, 1.55, -7.4)
 	add_child(camera)
+	camera.look_at(Vector3(0, 1.15, 0.6))
 
 	hud = FightHud.new()
 	add_child(hud)
+	fx = ImpactLayer.new()
+	var fx_layer := CanvasLayer.new()
+	fx_layer.layer = 2
+	fx_layer.add_child(fx)
+	add_child(fx_layer)
 
 	_setup_audio()
 	if demo or smoke:
@@ -181,8 +176,7 @@ func _physics_process(_delta: float) -> void:
 	chip1 = move_toward(chip1, p1.health, 0.35)
 	chip2 = move_toward(chip2, p2.health, 0.35)
 	_refresh_hud()
-	bullets_draw.queue_redraw()
-	boxes_draw.queue_redraw()
+	_sync_bullets()
 	_store_keys()
 
 	if smoke and frame_i == 90:
@@ -286,7 +280,7 @@ func _spawn_shots() -> void:
 				"facing": fighter.facing,
 			})
 			sfx_gun.play()
-			fx.spawn(origin + Vector2(float(fighter.facing) * 16.0, 0), false, "")
+			fx.spawn(_screen(origin + Vector2(float(fighter.facing) * 16.0, 0)), false, "")
 
 
 func _tick_bullets() -> void:
@@ -308,6 +302,24 @@ func _tick_bullets() -> void:
 		if int(bullet["life"]) > 0 and not hit and bullet_x > 40.0 and bullet_x < 1240.0:
 			kept.append(bullet)
 	bullets = kept
+
+
+func _sync_bullets() -> void:
+	for child in bullet_root.get_children():
+		child.queue_free()
+	for bullet in bullets:
+		var shot := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(0.16, 0.04, 0.04)
+		shot.mesh = mesh
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(1.0, 0.84, 0.25)
+		material.emission_enabled = true
+		material.emission = Color(1.0, 0.7, 0.15)
+		shot.material_override = material
+		var pos: Vector2 = bullet["pos"]
+		shot.position = CombatData.to_world(pos)
+		bullet_root.add_child(shot)
 
 
 func _resolve_strikes() -> void:
@@ -336,7 +348,7 @@ func _apply_attack(attacker: StreetFighter, defender: StreetFighter, move: Dicti
 	defender.apply_hit(float(move["damage"]), int(move["blockstun"] if blocked else move["hitstun"]), float(move["knockback"]), attacker.facing, blocked, heavy)
 	attacker.pos.x -= float(attacker.facing) * float(move["push"]) * 0.35
 	hitstop = int(move["hitstop"])
-	shake = 7.0 if heavy else 3.5
+	shake = 0.08 if heavy else 0.04
 	if heavy and not blocked:
 		cine_frames = 26
 		cine_point = point
@@ -348,7 +360,7 @@ func _apply_attack(attacker: StreetFighter, defender: StreetFighter, move: Dicti
 		sfx_heavy.play()
 	else:
 		sfx_hit.play()
-	fx.spawn(point, heavy and not blocked, label)
+	fx.spawn(_screen(point), heavy and not blocked, label)
 
 
 func _is_blocking(defender: StreetFighter, low: bool) -> bool:
@@ -370,15 +382,15 @@ func _hazard_one(fighter: StreetFighter) -> void:
 	if fighter.pos.x <= CombatData.HAZARD_LEFT and fighter.vel.x < -1.5:
 		fighter.apply_hazard(true)
 		stage.ping_hazard(-1)
-		fx.spawn(Vector2(fighter.pos.x, fighter.pos.y - 120), true, "CLANG")
-		shake = 8.0
+		fx.spawn(_screen(Vector2(fighter.pos.x, fighter.pos.y - 120)), true, "CLANG")
+		shake = 0.1
 		hitstop = maxi(hitstop, 6)
 		sfx_heavy.play()
 	elif fighter.pos.x >= CombatData.HAZARD_RIGHT and fighter.vel.x > 1.5:
 		fighter.apply_hazard(false)
 		stage.ping_hazard(1)
-		fx.spawn(Vector2(fighter.pos.x, fighter.pos.y - 120), true, "CRASH")
-		shake = 8.0
+		fx.spawn(_screen(Vector2(fighter.pos.x, fighter.pos.y - 120)), true, "CRASH")
+		shake = 0.1
 		hitstop = maxi(hitstop, 6)
 		sfx_heavy.play()
 
@@ -430,31 +442,32 @@ func _rematch() -> void:
 	shake = 0.0
 	frame_i = 0
 	hud.set_banner("")
-	camera.zoom = Vector2.ONE
-	camera.position = Vector2(640, 360)
+	camera.position = Vector3(0, 1.55, -7.4)
+	camera.look_at(Vector3(0, 1.15, 0.6))
 
 
 func _update_camera() -> void:
-	var mid := (p1.pos.x + p2.pos.x) * 0.5
-	var target := Vector2(clampf(mid, 520, 760), 360)
-	var zoom := 1.0
+	var mid_x := (p1.pos.x + p2.pos.x) * 0.5
+	var focus := CombatData.to_world(Vector2(mid_x, CombatData.GROUND_Y))
+	var dist := 9.1
+	var look_y := 1.12
 	if cine_frames > 0:
 		cine_frames -= 1
-		target = cine_point.lerp(Vector2(640, 360), 0.35)
-		zoom = 1.22
+		focus = CombatData.to_world(Vector2(cine_point.x, CombatData.GROUND_Y))
+		dist = 6.4
+		look_y = 1.2
+	var target := Vector3(focus.x, 1.48, -dist)
 	if shake > 0.0:
-		target += Vector2(randf_range(-shake, shake), randf_range(-shake, shake))
-		shake = move_toward(shake, 0.0, 0.45)
-	camera.position = camera.position.lerp(target, 0.18)
-	camera.zoom = camera.zoom.lerp(Vector2(zoom, zoom), 0.2)
+		target += Vector3(randf_range(-shake, shake), randf_range(-shake, shake), 0)
+		shake = move_toward(shake, 0.0, 0.006)
+	camera.position = camera.position.lerp(target, 0.16)
+	camera.look_at(Vector3(focus.x, look_y, 0.6))
 
 
 func _refresh_hud() -> void:
 	hud.set_health(p1.health, p2.health, chip1, chip2)
 	hud.set_timer(int(ceil(float(round_frames) / 60.0)))
 	if match_over:
-		hud.set_banner(hud.banner.text + "\n")
-		# keep win text; rematch hint lives in banner via extra line
 		if not hud.banner.text.contains("ENTER"):
 			hud.set_banner(hud.banner.text.strip_edges() + "   ENTER REVANCHA")
 	if show_boxes:
@@ -463,22 +476,10 @@ func _refresh_hud() -> void:
 		hud.set_debug("")
 
 
-func _draw_bullets() -> void:
-	for bullet in bullets:
-		var pos: Vector2 = bullet["pos"]
-		bullets_draw.draw_rect(Rect2(pos - Vector2(7, 2), Vector2(14, 4)), Color(1.0, 0.86, 0.25))
-		bullets_draw.draw_circle(pos, 2.2, Color(1, 1, 0.8))
-
-
-func _draw_boxes() -> void:
-	if not show_boxes:
-		return
-	boxes_draw.draw_rect(p1.world_hurtbox(), Color(0.2, 0.9, 0.3, 0.25), false, 2.0)
-	boxes_draw.draw_rect(p2.world_hurtbox(), Color(0.2, 0.9, 0.3, 0.25), false, 2.0)
-	if p1.hitbox_active():
-		boxes_draw.draw_rect(p1.local_hitbox(), Color(1, 0.2, 0.15, 0.4), false, 2.0)
-	if p2.hitbox_active():
-		boxes_draw.draw_rect(p2.local_hitbox(), Color(1, 0.2, 0.15, 0.4), false, 2.0)
+func _screen(point: Vector2) -> Vector2:
+	if camera == null:
+		return point
+	return camera.unproject_position(CombatData.to_world(point))
 
 
 func _take_screenshot() -> void:

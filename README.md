@@ -1,6 +1,6 @@
 # Juego de Pelea
 
-Prototipo local 2.5D en Godot 4. Dos luchadores, cámara lateral, escenario de calle, barras de vida verdes, golpes, patadas, hitstop y revancha.
+Prototipo local 2.5D en Godot 4. Dos modelos 3D pelean en un solo plano lateral, con cámara de lado y una calle 3D. Barras de vida verdes, golpes, patadas, hitstop y revancha.
 
 La lógica de combate corre a 60 Hz fijos. Los impactos usan cajas de golpe y de daño propias; no hay física del motor para los hits.
 
@@ -34,7 +34,7 @@ F3 muestra las cajas de golpe y de daño.
 
 ## Qué sigue siendo provisional
 
-- Los luchadores son siluetas dibujadas en el motor, con retratos de referencia en el HUD
-- El escenario es la foto de la calle, sin parallax ni público animado
+- Los luchadores son modelos 3D estilizados, con retratos de referencia en el HUD
+- La calle es geometría 3D con fachadas tomadas de la foto; el público no está animado
 - El sonido es un tono simple de marcador
 - No hay selección de personaje, rondas múltiples ni IA

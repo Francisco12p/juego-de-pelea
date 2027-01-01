@@ -17,6 +17,11 @@ const BODY_PUSH := 96.0
 const HAZARD_LEFT := 156.0
 const HAZARD_RIGHT := 1124.0
 const HAZARD_DAMAGE := 6.0
+const WORLD := 0.0115
+
+
+static func to_world(point: Vector2) -> Vector3:
+	return Vector3(-(point.x - 640.0) * WORLD, (GROUND_Y - point.y) * WORLD, 0.0)
 
 static func attacks_for(kind: int) -> Dictionary:
 	var punch := {

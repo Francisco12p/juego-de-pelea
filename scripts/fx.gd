@@ -1,10 +1,15 @@
 class_name ImpactLayer
-extends Node2D
+extends Control
 
 var bursts: Array = []
 var flash: float = 0.0
 var callout: String = ""
 var callout_life: float = 0.0
+
+
+func _ready() -> void:
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
 func spawn(at: Vector2, heavy: bool, label: String) -> void:
