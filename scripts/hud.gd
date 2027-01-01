@@ -46,7 +46,7 @@ func _ready() -> void:
 	banner.size = Vector2(600, 80)
 	banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	hint = _label(root, "P1  WASD mover   F golpe   G patada   V pistolas   B bloqueo\nP2  flechas   Num 4/5/1/2   Enter revancha", Vector2(250, 668), 16, Color(1, 1, 1, 0.82))
+	hint = _label(root, "P1  WASD mover   F golpe   G patada   V pistolas   B bloqueo\nP2  flechas   Num 4/5 patada/golpe   Num 1 patrulla   Enter revancha", Vector2(220, 668), 16, Color(1, 1, 1, 0.82))
 	hint.size = Vector2(780, 48)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 

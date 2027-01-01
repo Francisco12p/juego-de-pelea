@@ -12,8 +12,10 @@ var hud: FightHud
 var fx: ImpactLayer
 var camera: Camera3D
 var bullet_root: Node3D
+var patrol_root: Node3D
 
 var bullets: Array = []
+var patrols: Array = []
 var hitstop: int = 0
 var intro_left: int = INTRO_FRAMES
 var round_frames: int = ROUND_SECONDS * 60
@@ -32,6 +34,8 @@ var demo: bool = false
 var smoke: bool = false
 var screenshot_path: String = ""
 var screenshot_taken: bool = false
+var capture_kind: String = ""
+var capture_armed: bool = false
 
 var sfx_hit: AudioStreamPlayer
 var sfx_heavy: AudioStreamPlayer
@@ -50,8 +54,8 @@ func _ready() -> void:
 	var start1 := Vector2(390, CombatData.GROUND_Y)
 	var start2 := Vector2(890, CombatData.GROUND_Y)
 	if demo or smoke:
-		start1 = Vector2(520, CombatData.GROUND_Y)
-		start2 = Vector2(760, CombatData.GROUND_Y)
+		start1 = Vector2(560, CombatData.GROUND_Y)
+		start2 = Vector2(720, CombatData.GROUND_Y)
 	p1.setup(StreetFighter.Kind.TATTOOED, 1, start1, 1)
 	p2.setup(StreetFighter.Kind.SUIT, 2, start2, -1)
 
@@ -66,6 +70,8 @@ func _ready() -> void:
 
 	bullet_root = Node3D.new()
 	add_child(bullet_root)
+	patrol_root = Node3D.new()
+	add_child(patrol_root)
 
 	camera = Camera3D.new()
 	camera.fov = 42.0
@@ -106,6 +112,10 @@ func _parse_args() -> void:
 		elif arg.begins_with("--screenshot="):
 			screenshot_path = arg.get_slice("=", 1)
 			demo = true
+		elif arg == "--capture" and i + 1 < args.size():
+			capture_kind = str(args[i + 1])
+			demo = true
+			i += 1
 		i += 1
 
 
@@ -163,7 +173,9 @@ func _physics_process(_delta: float) -> void:
 		p2.tick(in2, p1)
 		_separate()
 		_spawn_shots()
+		_spawn_patrols()
 		_tick_bullets()
+		_tick_patrols()
 		_resolve_strikes()
 		_resolve_hazards()
 		_check_end()
@@ -177,7 +189,9 @@ func _physics_process(_delta: float) -> void:
 	chip2 = move_toward(chip2, p2.health, 0.35)
 	_refresh_hud()
 	_sync_bullets()
+	_sync_patrols()
 	_store_keys()
+	_maybe_capture()
 
 	if smoke and frame_i == 90:
 		_finish_smoke()
@@ -238,20 +252,26 @@ func _demo_input(player: int) -> Dictionary:
 	}
 	if match_over:
 		return blank
+	if capture_kind == "pistols":
+		if player == 1 and frame_i == 8:
+			blank["special"] = true
+		return blank
+	if capture_kind == "patrulla":
+		if player == 2 and frame_i == 8:
+			blank["special"] = true
+		return blank
 	if player == 1:
-		if frame_i < 28:
+		if frame_i < 18:
 			blank["right"] = true
-		elif frame_i == 36:
+		elif frame_i == 28:
 			blank["punch"] = true
 		elif frame_i == 52:
 			blank["kick"] = true
-		elif frame_i == 82:
+		elif capture_kind.is_empty() and frame_i == 82:
 			blank["special"] = true
 	else:
-		if frame_i < 24:
+		if frame_i < 16:
 			blank["left"] = true
-		elif frame_i == 44:
-			blank["punch"] = true
 	return blank
 
 
@@ -271,7 +291,7 @@ func _spawn_shots() -> void:
 	for fighter: StreetFighter in [p1, p2]:
 		if fighter.wants_shot():
 			fighter.mark_shot()
-			var origin: Vector2 = fighter.pos + Vector2(float(fighter.facing) * 46.0, -124.0) * CombatData.FIGHTER_SCALE
+			var origin: Vector2 = fighter.pos + Vector2(float(fighter.facing) * 52.0, -128.0)
 			bullets.append({
 				"pos": origin,
 				"vel": Vector2(float(fighter.facing) * 11.5, 0),
@@ -280,7 +300,8 @@ func _spawn_shots() -> void:
 				"facing": fighter.facing,
 			})
 			sfx_gun.play()
-			fx.spawn(_screen(origin + Vector2(float(fighter.facing) * 16.0, 0)), false, "")
+			fx.spawn(_screen(origin + Vector2(float(fighter.facing) * 16.0, 0)), true, "¡PISTOLAS!")
+			capture_armed = capture_kind == "pistols"
 
 
 func _tick_bullets() -> void:
@@ -338,7 +359,10 @@ func _try_strike(attacker: StreetFighter, defender: StreetFighter) -> void:
 	if not hitbox.intersects(defender.world_hurtbox()):
 		return
 	attacker.attack_connected = true
-	_apply_attack(attacker, defender, attacker.current_move(), hitbox.get_center())
+	var overlap := hitbox.intersection(defender.world_hurtbox())
+	_apply_attack(attacker, defender, attacker.current_move(), overlap.get_center())
+	if capture_kind == "hit" or capture_kind.is_empty():
+		capture_armed = true
 
 
 func _apply_attack(attacker: StreetFighter, defender: StreetFighter, move: Dictionary, point: Vector2) -> void:
@@ -426,11 +450,12 @@ func _finish_by_health() -> void:
 
 
 func _rematch() -> void:
-	var start1 := Vector2(540, CombatData.GROUND_Y) if demo or smoke else Vector2(390, CombatData.GROUND_Y)
-	var start2 := Vector2(700, CombatData.GROUND_Y) if demo or smoke else Vector2(890, CombatData.GROUND_Y)
+	var start1 := Vector2(560, CombatData.GROUND_Y) if demo or smoke else Vector2(390, CombatData.GROUND_Y)
+	var start2 := Vector2(720, CombatData.GROUND_Y) if demo or smoke else Vector2(890, CombatData.GROUND_Y)
 	p1.reset_round(start1, 1)
 	p2.reset_round(start2, -1)
 	bullets.clear()
+	patrols.clear()
 	hitstop = 0
 	intro_left = INTRO_FRAMES
 	round_frames = ROUND_SECONDS * 60
@@ -480,6 +505,116 @@ func _screen(point: Vector2) -> Vector2:
 	if camera == null:
 		return point
 	return camera.unproject_position(CombatData.to_world(point))
+
+
+func _spawn_patrols() -> void:
+	for fighter: StreetFighter in [p1, p2]:
+		if fighter.wants_patrol():
+			fighter.mark_shot()
+			var start_x := fighter.pos.x - float(fighter.facing) * 220.0
+			patrols.append({
+				"pos": Vector2(start_x, CombatData.GROUND_Y),
+				"vel": float(fighter.facing) * 13.5,
+				"owner": fighter.player_index,
+				"facing": fighter.facing,
+				"hit": false,
+				"life": 70,
+			})
+			fx.spawn(_screen(fighter.pos + Vector2(0, -150)), true, "¡PATRULLA!")
+
+
+func _tick_patrols() -> void:
+	var kept: Array = []
+	for car in patrols:
+		car["pos"] = Vector2(car["pos"]) + Vector2(float(car["vel"]), 0)
+		car["life"] = int(car["life"]) - 1
+		var owner: StreetFighter = p1 if int(car["owner"]) == 1 else p2
+		var target: StreetFighter = p2 if owner == p1 else p1
+		var car_pos: Vector2 = car["pos"]
+		var box := Rect2(car_pos + Vector2(-46, -78), Vector2(92, 78))
+		if not bool(car["hit"]) and target.world_hurtbox().intersects(box) and target.invuln <= 0 and not target.is_knocked():
+			car["hit"] = true
+			_apply_attack(owner, target, owner.moves["special"], box.get_center())
+			if capture_kind == "patrulla":
+				capture_armed = true
+		var car_x: float = Vector2(car["pos"]).x
+		if int(car["life"]) > 0 and car_x > -40.0 and car_x < 1320.0:
+			kept.append(car)
+	patrols = kept
+
+
+func _sync_patrols() -> void:
+	for child in patrol_root.get_children():
+		child.queue_free()
+	for car in patrols:
+		var root := Node3D.new()
+		var body := MeshInstance3D.new()
+		var body_mesh := BoxMesh.new()
+		body_mesh.size = Vector3(1.7, 0.55, 0.85)
+		body.mesh = body_mesh
+		body.position = Vector3(0, 0.42, 0)
+		var white := StandardMaterial3D.new()
+		white.albedo_color = Color(0.92, 0.93, 0.95)
+		body.material_override = white
+		root.add_child(body)
+		var cabin := MeshInstance3D.new()
+		var cabin_mesh := BoxMesh.new()
+		cabin_mesh.size = Vector3(0.8, 0.42, 0.78)
+		cabin.mesh = cabin_mesh
+		cabin.position = Vector3(-0.1, 0.86, 0)
+		var glass := StandardMaterial3D.new()
+		glass.albedo_color = Color(0.25, 0.4, 0.55)
+		cabin.material_override = glass
+		root.add_child(cabin)
+		var stripe := MeshInstance3D.new()
+		var stripe_mesh := BoxMesh.new()
+		stripe_mesh.size = Vector3(1.72, 0.12, 0.88)
+		stripe.mesh = stripe_mesh
+		stripe.position = Vector3(0, 0.5, 0)
+		var blue := StandardMaterial3D.new()
+		blue.albedo_color = Color(0.08, 0.22, 0.62)
+		stripe.material_override = blue
+		root.add_child(stripe)
+		var bar := MeshInstance3D.new()
+		var bar_mesh := BoxMesh.new()
+		bar_mesh.size = Vector3(0.42, 0.1, 0.28)
+		bar.mesh = bar_mesh
+		bar.position = Vector3(-0.05, 1.12, 0)
+		var light := StandardMaterial3D.new()
+		light.albedo_color = Color(0.9, 0.12, 0.12)
+		light.emission_enabled = true
+		light.emission = Color(1.0, 0.15, 0.1)
+		bar.material_override = light
+		root.add_child(bar)
+		for wx in [-0.52, 0.52]:
+			var wheel := MeshInstance3D.new()
+			var wheel_mesh := CylinderMesh.new()
+			wheel_mesh.top_radius = 0.18
+			wheel_mesh.bottom_radius = 0.18
+			wheel_mesh.height = 0.16
+			wheel.mesh = wheel_mesh
+			wheel.rotation_degrees = Vector3(90, 0, 0)
+			wheel.position = Vector3(wx, 0.18, 0.38)
+			var rubber := StandardMaterial3D.new()
+			rubber.albedo_color = Color(0.05, 0.05, 0.05)
+			wheel.material_override = rubber
+			root.add_child(wheel)
+		var car_pos: Vector2 = car["pos"]
+		root.position = CombatData.to_world(car_pos)
+		root.position.z = 0.35
+		root.rotation.y = PI if int(car["facing"]) > 0 else 0.0
+		patrol_root.add_child(root)
+
+
+func _maybe_capture() -> void:
+	if capture_kind.is_empty() or screenshot_taken or screenshot_path.is_empty():
+		return
+	if capture_armed and hitstop > 0:
+		_take_screenshot()
+	elif capture_kind == "pistols" and capture_armed and not bullets.is_empty():
+		_take_screenshot()
+	elif frame_i > 160:
+		_take_screenshot()
 
 
 func _take_screenshot() -> void:

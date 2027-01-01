@@ -106,6 +106,15 @@ func wants_shot() -> bool:
 	return state_frame == int(move["startup"])
 
 
+func wants_patrol() -> bool:
+	if state != State.ATTACK or attack_name != "special" or fired_shot:
+		return false
+	var move := current_move()
+	if move.is_empty() or not bool(move.get("patrol", false)):
+		return false
+	return state_frame == int(move["startup"])
+
+
 func mark_shot() -> void:
 	fired_shot = true
 
@@ -313,8 +322,11 @@ func _tick_neutral(input: Dictionary) -> void:
 
 func _start_attack(punch: bool, kick: bool, special: bool, down: bool) -> void:
 	var chosen := ""
-	if special and special_cooldown <= 0:
-		chosen = "special"
+	if special:
+		if special_cooldown <= 0:
+			chosen = "special"
+		else:
+			return
 	elif kick:
 		chosen = "low_kick" if down and on_ground else "kick"
 	elif punch:

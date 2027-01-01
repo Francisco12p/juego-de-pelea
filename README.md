@@ -19,7 +19,7 @@ Abre el proyecto en Godot 4.8 (o 4.x) y ejecuta la escena principal.
 | Bloqueo | B, o mantener atrás | Num 2, o mantener atrás |
 | Revancha | Enter | Enter |
 
-P1 es el luchador tatuado: su especial dispara las pistolas. P2 es el luchador de traje: su especial es una embestida.
+P1 es el luchador tatuado: su especial, con V, dispara las pistolas. P2 es el luchador de traje: su especial, con Num 1, llama a la patrulla y un carro de policía entra a la pelea.
 
 Los golpes bajos se bloquean agachado. Las barricadas y el carro en los bordes son peligros del escenario: si te empujan contra ellos, hacen daño extra.
 

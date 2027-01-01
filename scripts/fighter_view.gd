@@ -48,8 +48,9 @@ func _process(delta: float) -> void:
 		return
 	position = CombatData.to_world(fighter.pos)
 	# Models face +Z after glTF import. Keep them on the fight plane, turned a little toward the camera.
+	# Keep each fighter turned toward the opponent, with a small turn toward the camera.
 	var side := PI * 0.5 if fighter.facing > 0 else -PI * 0.5
-	var toward_camera := -0.48 if fighter.facing > 0 else 0.48
+	var toward_camera := -0.28 if fighter.facing > 0 else 0.28
 	rotation.y = side + toward_camera
 	if fighter.state == StreetFighter.State.KO or fighter.state == StreetFighter.State.KNOCKDOWN:
 		rotation.z = -0.9 * float(fighter.facing)
@@ -57,7 +58,7 @@ func _process(delta: float) -> void:
 	else:
 		rotation.z = 0.0
 	_pose()
-	_set_flash(false)
+	_set_flash(fighter.flash > 0)
 
 
 func _pose() -> void:
@@ -93,9 +94,11 @@ func _pose() -> void:
 			_set_rot("LowerArmL", Vector3(-0.8, 0, 0))
 			_set_rot("LowerArmR", Vector3(-0.8, 0, 0))
 		StreetFighter.State.HITSTUN:
-			_set_rot("Torso", Vector3(-0.25, 0, 0))
-			_set_rot("UpperArmL", Vector3(0.4, 0, 0.3))
-			_set_rot("UpperArmR", Vector3(0.3, 0, -0.3))
+			_set_rot("Torso", Vector3(0.42, 0, 0))
+			_set_rot("Head", Vector3(0.25, 0, 0))
+			_set_rot("UpperArmL", Vector3(0.7, 0, 0.45))
+			_set_rot("UpperArmR", Vector3(0.55, 0, -0.4))
+			_set_pos_y("Hips", 0.9)
 		StreetFighter.State.ATTACK:
 			_pose_attack()
 		_:
@@ -119,32 +122,31 @@ func _pose_attack() -> void:
 		_set_rot("ThighR", Vector3(-0.8, 0, 0))
 	if name.contains("punch") or name == "air_punch":
 		if extending:
-			_set_rot("UpperArmR", Vector3(-1.45, 0, -0.1))
-			_set_rot("LowerArmR", Vector3(-0.1, 0, 0))
-			_set_rot("Torso", Vector3(0.0, -0.2, 0))
+			_set_rot("UpperArmR", Vector3(1.45, 0, -0.1))
+			_set_rot("LowerArmR", Vector3(0.1, 0, 0))
+			_set_rot("Torso", Vector3(0.0, 0.2, 0))
 		else:
-			_set_rot("UpperArmR", Vector3(-0.6, 0, -0.2))
-			_set_rot("LowerArmR", Vector3(-0.9, 0, 0))
+			_set_rot("UpperArmR", Vector3(0.6, 0, -0.2))
+			_set_rot("LowerArmR", Vector3(0.9, 0, 0))
 	elif name.contains("kick"):
 		if extending:
-			_set_rot("ThighR", Vector3(-1.35, 0, 0))
-			_set_rot("ShinR", Vector3(0.15, 0, 0))
-			_set_rot("Torso", Vector3(-0.15, 0.15, 0))
+			_set_rot("ThighR", Vector3(1.35, 0, 0))
+			_set_rot("ShinR", Vector3(-0.15, 0, 0))
+			_set_rot("Torso", Vector3(0.15, -0.15, 0))
 		else:
-			_set_rot("ThighR", Vector3(-0.7, 0, 0))
-			_set_rot("ShinR", Vector3(0.8, 0, 0))
+			_set_rot("ThighR", Vector3(0.7, 0, 0))
+			_set_rot("ShinR", Vector3(-0.8, 0, 0))
 	elif name == "special" and fighter.kind == StreetFighter.Kind.TATTOOED:
-		_set_rot("UpperArmL", Vector3(-1.4, 0, 0.25))
-		_set_rot("UpperArmR", Vector3(-1.4, 0, -0.25))
-		_set_rot("LowerArmL", Vector3(-0.15, 0, 0))
-		_set_rot("LowerArmR", Vector3(-0.15, 0, 0))
+		_set_rot("UpperArmL", Vector3(1.45, 0, 0.18))
+		_set_rot("UpperArmR", Vector3(1.45, 0, -0.18))
+		_set_rot("LowerArmL", Vector3(0.05, 0, 0))
+		_set_rot("LowerArmR", Vector3(0.05, 0, 0))
+		_set_rot("Torso", Vector3(-0.08, 0, 0))
 	elif name == "special":
-		if extending:
-			_set_rot("UpperArmR", Vector3(-1.2, 0, -0.2))
-			_set_rot("UpperArmL", Vector3(-1.0, 0, 0.2))
-			_set_rot("Torso", Vector3(0.1, -0.35, 0))
-		else:
-			_set_rot("Torso", Vector3(0.05, -0.15, 0))
+		_set_rot("UpperArmR", Vector3(1.55, 0, -0.15))
+		_set_rot("LowerArmR", Vector3(0.1, 0, 0))
+		_set_rot("UpperArmL", Vector3(0.2, 0, 0.3))
+		_set_rot("Torso", Vector3(-0.05, 0.1, 0))
 
 
 func _reset_pose() -> void:
@@ -181,9 +183,9 @@ func _flash_node(node: Node, on: bool) -> void:
 		var mesh := node as MeshInstance3D
 		if on:
 			var flash_mat := StandardMaterial3D.new()
-			flash_mat.albedo_color = Color(1.6, 1.6, 1.6)
+			flash_mat.albedo_color = Color(1.25, 0.82, 0.72)
 			flash_mat.emission_enabled = true
-			flash_mat.emission = Color(0.8, 0.8, 0.8)
+			flash_mat.emission = Color(0.55, 0.18, 0.12)
 			mesh.material_override = flash_mat
 		else:
 			var mesh_name := String(mesh.name)
