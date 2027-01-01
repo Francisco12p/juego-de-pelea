@@ -13,6 +13,27 @@ func setup(kind: int) -> void:
 	model = packed.instantiate()
 	add_child(model)
 	_cache(model)
+	_prepare_materials(model)
+
+
+func _prepare_materials(node: Node) -> void:
+	if node is MeshInstance3D:
+		var mesh := node as MeshInstance3D
+		var mesh_name := String(mesh.name)
+		if mesh_name.contains("FacePanel") or mesh_name.contains("TattooPanel"):
+			var texture_path := "res://models/fighter_suit_suit_face.png"
+			if fighter != null and fighter.kind == StreetFighter.Kind.TATTOOED:
+				texture_path = "res://models/fighter_tattooed_tattoo_torso.png" if mesh_name.contains("TattooPanel") else "res://models/fighter_tattooed_tattoo_face.png"
+			var material := StandardMaterial3D.new()
+			material.albedo_texture = load(texture_path)
+			material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			material.alpha_scissor_threshold = 0.35
+			material.cull_mode = BaseMaterial3D.CULL_DISABLED
+			material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			mesh.material_override = material
+	for child in node.get_children():
+		_prepare_materials(child)
 
 
 func _cache(node: Node) -> void:
@@ -26,8 +47,10 @@ func _process(delta: float) -> void:
 	if fighter == null or model == null:
 		return
 	position = CombatData.to_world(fighter.pos)
-	# Models face +Z after glTF import. Turn them onto the fight plane.
-	rotation.y = PI * 0.5 if fighter.facing > 0 else -PI * 0.5
+	# Models face +Z after glTF import. Keep them on the fight plane, turned a little toward the camera.
+	var side := PI * 0.5 if fighter.facing > 0 else -PI * 0.5
+	var toward_camera := -0.48 if fighter.facing > 0 else 0.48
+	rotation.y = side + toward_camera
 	if fighter.state == StreetFighter.State.KO or fighter.state == StreetFighter.State.KNOCKDOWN:
 		rotation.z = -0.9 * float(fighter.facing)
 		position.y = 0.18
@@ -163,6 +186,10 @@ func _flash_node(node: Node, on: bool) -> void:
 			flash_mat.emission = Color(0.8, 0.8, 0.8)
 			mesh.material_override = flash_mat
 		else:
-			mesh.material_override = null
+			var mesh_name := String(mesh.name)
+			if mesh_name.contains("FacePanel") or mesh_name.contains("TattooPanel"):
+				_prepare_materials(mesh)
+			else:
+				mesh.material_override = null
 	for child in node.get_children():
 		_flash_node(child, on)

@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dhlybbm1gt4uq"
-path="res://.godot/imported/street_stage_road_strip.jpg-7e7e63fa1e84ae0f7cb540786713429a.ctex"
+uid="uid://no10gcsahx6n"
+path="res://.godot/imported/fighter_suit_plaid.png-d6e238da8ff06d5ea8892ec545793c1d.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "e1ca8077dbdb50d0f8e2fbebe93a86aa"
+"md5": "cbdb1deebd000c42ab4d19c59b588ef3"
 }
 
 [deps]
 
-source_file="res://models/street_stage_road_strip.jpg"
-dest_files=["res://.godot/imported/street_stage_road_strip.jpg-7e7e63fa1e84ae0f7cb540786713429a.ctex"]
+source_file="res://models/fighter_suit_plaid.png"
+dest_files=["res://.godot/imported/fighter_suit_plaid.png-d6e238da8ff06d5ea8892ec545793c1d.ctex"]
 
 [params]
 

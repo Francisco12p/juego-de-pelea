@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dx7eininmvjda"
-path="res://.godot/imported/street_stage_facade_right.jpg-ffb197330ee1df3d2ab81a68886c4be1.ctex"
+uid="uid://bxctu8vlktinu"
+path="res://.godot/imported/tattoo_torso.png-02d1845ed6a5747c201bb5543bd36392.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "af953dafa51e6aa8edd5200e0ea74d50"
 }
 
 [deps]
 
-source_file="res://models/street_stage_facade_right.jpg"
-dest_files=["res://.godot/imported/street_stage_facade_right.jpg-ffb197330ee1df3d2ab81a68886c4be1.ctex"]
+source_file="res://assets/tex/tattoo_torso.png"
+dest_files=["res://.godot/imported/tattoo_torso.png-02d1845ed6a5747c201bb5543bd36392.ctex"]
 
 [params]
 
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

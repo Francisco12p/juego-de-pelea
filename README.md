@@ -34,7 +34,7 @@ F3 muestra las cajas de golpe y de daño.
 
 ## Qué sigue siendo provisional
 
-- Los luchadores son modelos 3D estilizados, con retratos de referencia en el HUD
-- La calle es geometría 3D con fachadas tomadas de la foto; el público no está animado
+- Los luchadores son modelos 3D con ropa, tatuajes y caras tomadas de las referencias; no son esculturas fotorealistas
+- La calle es un escenario 3D con edificios, balcón, público, carros y postes; el público no está animado
 - El sonido es un tono simple de marcador
 - No hay selección de personaje, rondas múltiples ni IA

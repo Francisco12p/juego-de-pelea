@@ -68,7 +68,7 @@ func _ready() -> void:
 	add_child(bullet_root)
 
 	camera = Camera3D.new()
-	camera.fov = 38.0
+	camera.fov = 42.0
 	camera.current = true
 	camera.position = Vector3(0, 1.55, -7.4)
 	add_child(camera)
@@ -449,8 +449,8 @@ func _rematch() -> void:
 func _update_camera() -> void:
 	var mid_x := (p1.pos.x + p2.pos.x) * 0.5
 	var focus := CombatData.to_world(Vector2(mid_x, CombatData.GROUND_Y))
-	var dist := 9.1
-	var look_y := 1.12
+	var dist := 8.8
+	var look_y := 1.22
 	if cine_frames > 0:
 		cine_frames -= 1
 		focus = CombatData.to_world(Vector2(cine_point.x, CombatData.GROUND_Y))
